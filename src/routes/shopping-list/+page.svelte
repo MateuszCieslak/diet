@@ -106,6 +106,14 @@
 
 	const showSuggestions = $derived(suggestionsOpen && suggestions.length > 0);
 
+	/**
+	 * The option a pointer went down on. A tap picks on `pointerup`: iOS Safari blurs the input
+	 * (which hides the list) before the click arrives, even with `pointerdown` prevented. A touch
+	 * that turns into a scroll is cancelled and picks nothing. `touchend` is prevented so no click
+	 * reaches the item under the closed list; `click` stays for screen readers.
+	 */
+	let pressedIndex: number | null = null;
+
 	function pickSuggestion(ingredient: Ingredient) {
 		linked = ingredient;
 		newName = ingredient.name;
@@ -280,7 +288,16 @@
 						id="{suggestionsId}-{index}"
 						role="option"
 						aria-selected={index === activeIndex}
-						onpointerdown={(e) => e.preventDefault()}
+						onpointerdown={(e) => {
+							e.preventDefault();
+							pressedIndex = index;
+						}}
+						onpointercancel={() => (pressedIndex = null)}
+						onpointerup={() => {
+							if (pressedIndex === index) pickSuggestion(ingredient);
+							pressedIndex = null;
+						}}
+						ontouchend={(e) => e.preventDefault()}
 						onclick={() => pickSuggestion(ingredient)}
 					>
 						<span class="suggestion-name">{ingredient.name}</span>
