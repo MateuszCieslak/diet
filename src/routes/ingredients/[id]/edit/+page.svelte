@@ -18,7 +18,8 @@
 <IngredientForm
 	title={pl.ingredients.editTitle}
 	action="?/update"
-	values={form?.values ?? ingredientFormValues(data.ingredient)}
+	values={form?.values ?? ingredientFormValues(data.ingredient, data.sections)}
+	shops={data.shops}
 	errors={form?.errors}
 	lockedUnit={data.ingredient.unit}
 />

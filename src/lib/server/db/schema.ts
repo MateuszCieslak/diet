@@ -140,6 +140,47 @@ export const shoppingListItems = mysqlTable('shopping_list_items', {
 	createdAt: createdAt()
 });
 
+export const shops = mysqlTable(
+	'shops',
+	{
+		id: int('id').autoincrement().primaryKey(),
+		name: varchar('name', { length: 120 }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('shops_name_unique').on(t.name)]
+);
+
+/** Sections (aisles) of a shop, in walking order by `position`. */
+export const shopSections = mysqlTable(
+	'shop_sections',
+	{
+		id: int('id').autoincrement().primaryKey(),
+		shopId: int('shop_id')
+			.notNull()
+			.references(() => shops.id, { onDelete: 'cascade' }),
+		name: varchar('name', { length: 120 }).notNull(),
+		position: int('position').notNull()
+	},
+	(t) => [uniqueIndex('shop_sections_shop_name_unique').on(t.shopId, t.name)]
+);
+
+/** At most one section per shop for an ingredient; the repository checks the section's shop. */
+export const ingredientShopSections = mysqlTable(
+	'ingredient_shop_sections',
+	{
+		ingredientId: int('ingredient_id')
+			.notNull()
+			.references(() => ingredients.id, { onDelete: 'cascade' }),
+		shopId: int('shop_id')
+			.notNull()
+			.references(() => shops.id, { onDelete: 'cascade' }),
+		sectionId: int('section_id')
+			.notNull()
+			.references(() => shopSections.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.ingredientId, t.shopId] })]
+);
+
 export const mealsRelations = relations(meals, ({ many }) => ({
 	types: many(mealTypeLinks),
 	ingredients: many(mealIngredients)
@@ -194,4 +235,12 @@ export const shoppingListItemsRelations = relations(shoppingListItems, ({ one })
 		fields: [shoppingListItems.ingredientId],
 		references: [ingredients.id]
 	})
+}));
+
+export const shopsRelations = relations(shops, ({ many }) => ({
+	sections: many(shopSections)
+}));
+
+export const shopSectionsRelations = relations(shopSections, ({ one }) => ({
+	shop: one(shops, { fields: [shopSections.shopId], references: [shops.id] })
 }));

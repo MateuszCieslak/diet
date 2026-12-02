@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNull, max } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, max, sql } from 'drizzle-orm';
 import type { CategoryKey } from '$lib/config/categories';
 import type { Unit } from '$lib/config/units';
 import type { ItemPatch, ManualItemInput } from '$lib/schemas/shopping';
@@ -6,7 +6,12 @@ import { addIngredientAmount, type ExistingItem, type ListCreation } from '$lib/
 import type { ShoppingItemView } from '$lib/shopping-view';
 import { db } from '$lib/server/db';
 import { toNumOrNull } from '$lib/server/db/decimal';
-import { ingredients, planMeals, shoppingListItems } from '$lib/server/db/schema';
+import {
+	ingredientShopSections,
+	ingredients,
+	planMeals,
+	shoppingListItems
+} from '$lib/server/db/schema';
 
 /** The last date on or after `from` that has a planned meal, or `null` if there is none. */
 export async function getLastPlannedDate(from: string): Promise<string | null> {
@@ -71,7 +76,13 @@ function selectItemViews() {
 			doneAt: shoppingListItems.doneAt,
 			ingredientName: ingredients.name,
 			ingredientUnit: ingredients.unit,
-			category: ingredients.category
+			category: ingredients.category,
+			// Comma-separated; `null` for manual items and ingredients without sections.
+			sectionIds: sql<string | null>`(
+				select group_concat(${ingredientShopSections.sectionId})
+				from ${ingredientShopSections}
+				where ${ingredientShopSections.ingredientId} = ${shoppingListItems.ingredientId}
+			)`
 		})
 		.from(shoppingListItems)
 		.leftJoin(ingredients, eq(shoppingListItems.ingredientId, ingredients.id));
@@ -89,7 +100,8 @@ function toItemView(r: ItemViewRow): ShoppingItemView {
 		amount: toNumOrNull(r.amount),
 		category: manual ? null : ((r.category as CategoryKey | null) ?? null),
 		manual,
-		done: r.doneAt !== null
+		done: r.doneAt !== null,
+		sectionIds: r.sectionIds ? r.sectionIds.split(',').map(Number) : []
 	};
 }
 

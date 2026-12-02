@@ -24,7 +24,7 @@ test('a tapped suggestion is picked before the name input loses focus', async ()
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
 		Response.json({ items: [egg], nextCursor: null })
 	);
-	const screen = render(Page, { data: { items: [] } } as never);
+	const screen = render(Page, { data: { items: [], shops: [] } } as never);
 	const name = screen.getByRole('combobox', { name: 'Nazwa' });
 	await name.fill('ja');
 	const option = screen.getByRole('option', { name: /Jajko/ });
@@ -44,7 +44,7 @@ test('a touch that turns into a scroll does not pick a suggestion', async () => 
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
 		Response.json({ items: [egg], nextCursor: null })
 	);
-	const screen = render(Page, { data: { items: [] } } as never);
+	const screen = render(Page, { data: { items: [], shops: [] } } as never);
 	const name = screen.getByRole('combobox', { name: 'Nazwa' });
 	await name.fill('ja');
 	const option = screen.getByRole('option', { name: /Jajko/ });

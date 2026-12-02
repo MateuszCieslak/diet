@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { categories, type CategoryKey } from '$lib/config/categories';
 import { units, type Unit } from '$lib/config/units';
 import { pl } from '$lib/i18n/pl';
+import type { Shop } from '$lib/shops';
 import { decimalInput, nameInput } from './common';
 
 export type Ingredient = {
@@ -56,11 +57,16 @@ export type IngredientFormValues = {
 	protein: string;
 	fat: string;
 	carbs: string;
+	/** Shop id → chosen section id, or `''` for none (posted as `section-<shopId>`). */
+	sections: Record<string, string>;
 };
 
 const formNumber = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2, useGrouping: false });
 
-export function ingredientFormValues(ingredient: Ingredient): IngredientFormValues {
+export function ingredientFormValues(
+	ingredient: Ingredient,
+	sections: Record<string, string> = {}
+): IngredientFormValues {
 	return {
 		name: ingredient.name,
 		unit: ingredient.unit,
@@ -68,7 +74,8 @@ export function ingredientFormValues(ingredient: Ingredient): IngredientFormValu
 		kcal: formNumber.format(ingredient.kcal),
 		protein: formNumber.format(ingredient.protein),
 		fat: formNumber.format(ingredient.fat),
-		carbs: formNumber.format(ingredient.carbs)
+		carbs: formNumber.format(ingredient.carbs),
+		sections
 	};
 }
 
@@ -78,6 +85,11 @@ export function readIngredientForm(form: FormData): IngredientFormValues {
 		const value = form.get(key);
 		return typeof value === 'string' ? value : '';
 	};
+	const sections: Record<string, string> = {};
+	for (const [key, value] of form) {
+		const shopId = /^section-(\d+)$/.exec(key)?.[1];
+		if (shopId && typeof value === 'string') sections[shopId] = value;
+	}
 	return {
 		name: get('name'),
 		unit: get('unit'),
@@ -85,6 +97,29 @@ export function readIngredientForm(form: FormData): IngredientFormValues {
 		kcal: get('kcal'),
 		protein: get('protein'),
 		fat: get('fat'),
-		carbs: get('carbs')
+		carbs: get('carbs'),
+		sections
 	};
+}
+
+/**
+ * The section ids chosen in the form, one at most per shop. A shop or section deleted while the
+ * form was open counts as no choice; `null` when a field holds a non-number or a section of another
+ * shop (only a tampered form does that).
+ */
+export function readSectionChoices(
+	sections: Record<string, string>,
+	shops: readonly Shop[]
+): number[] | null {
+	const ids: number[] = [];
+	for (const [shopId, sectionId] of Object.entries(sections)) {
+		if (sectionId === '') continue;
+		if (!/^\d+$/.test(sectionId)) return null;
+		const id = Number(sectionId);
+		const owner = shops.find((s) => s.sections.some((section) => section.id === id));
+		if (!owner) continue;
+		if (String(owner.id) !== shopId) return null;
+		ids.push(id);
+	}
+	return ids;
 }

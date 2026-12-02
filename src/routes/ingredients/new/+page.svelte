@@ -4,7 +4,7 @@
 	import type { IngredientFormValues } from '$lib/schemas/ingredient';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const empty: IngredientFormValues = {
 		name: '',
@@ -13,7 +13,8 @@
 		kcal: '',
 		protein: '',
 		fat: '',
-		carbs: ''
+		carbs: '',
+		sections: {}
 	};
 </script>
 
@@ -25,4 +26,5 @@
 	title={pl.ingredients.newTitle}
 	values={form?.values ?? empty}
 	errors={form?.errors}
+	shops={data.shops}
 />

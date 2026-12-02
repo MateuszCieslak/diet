@@ -3,6 +3,8 @@
 	import CalendarIcon from '$lib/components/icons/CalendarIcon.svelte';
 	import CheckIcon from '$lib/components/icons/CheckIcon.svelte';
 	import PlusIcon from '$lib/components/icons/PlusIcon.svelte';
+	import StoreIcon from '$lib/components/icons/StoreIcon.svelte';
+	import Chip from '$lib/components/ui/Chip.svelte';
 	import { units } from '$lib/config/units';
 	import AmountPill from '$lib/components/AmountPill.svelte';
 	import { pl } from '$lib/i18n/pl';
@@ -17,14 +19,33 @@
 		manualItemSchema,
 		type ItemPatch
 	} from '$lib/schemas/shopping';
-	import { groupShoppingItems, type ShoppingItemView } from '$lib/shopping-view';
+	import {
+		groupShoppingItems,
+		resolveShoppingView,
+		type ShoppingItemView
+	} from '$lib/shopping-view';
+	import { loadShoppingView, saveShoppingView } from '$lib/shopping-view-choice';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	/** The list lives on the client; local changes and polling overwrite it, a new `load` resets it. */
 	let items = $derived(data.items);
-	const grouped = $derived(groupShoppingItems(items));
+
+	/** The stored view (a shop id); read after mount, since the server cannot see it. */
+	let storedView = $state<string | null>(null);
+	$effect(() => {
+		storedView = loadShoppingView();
+	});
+	/** The shop whose sections group the list; `null` groups by category. */
+	const viewShop = $derived(resolveShoppingView(storedView, data.shops));
+
+	function chooseView(shopId: number | null) {
+		storedView = shopId === null ? null : String(shopId);
+		saveShoppingView(shopId);
+	}
+
+	const grouped = $derived(groupShoppingItems(items, viewShop));
 
 	let error = $state<string | null>(null);
 
@@ -243,10 +264,15 @@
 <header class="header">
 	<div class="title-row">
 		<h1>{pl.shopping.title}</h1>
-		<a class="from-plan" href="/shopping-list/from-plan">
-			<CalendarIcon size={18} />
-			{pl.shopping.fromPlan}
-		</a>
+		<div class="title-actions">
+			<a class="from-plan" href="/shopping-list/from-plan">
+				<CalendarIcon size={18} />
+				{pl.shopping.fromPlan}
+			</a>
+			<a class="shops-link" href="/shops" aria-label={pl.shops.openLabel}>
+				<StoreIcon size={20} />
+			</a>
+		</div>
 	</div>
 	<form class="quick-add" onsubmit={addItem} novalidate>
 		<div class="name">
@@ -349,13 +375,26 @@
 		<p class="error banner" role="alert">{error}</p>
 	{/if}
 
+	{#if data.shops.length > 0}
+		<div class="chips" role="group" aria-label={pl.shopping.viewLabel}>
+			<Chip pressed={viewShop === null} onclick={() => chooseView(null)}>
+				{pl.shopping.byCategory}
+			</Chip>
+			{#each data.shops as shop (shop.id)}
+				<Chip pressed={viewShop?.id === shop.id} onclick={() => chooseView(shop.id)}>
+					{shop.name}
+				</Chip>
+			{/each}
+		</div>
+	{/if}
+
 	{#if items.length === 0}
 		<p class="muted empty">{pl.shopping.empty}</p>
 	{/if}
 
 	{#each grouped.open as group (group.key)}
 		<section class="group">
-			<h2 class="section-label">{pl.categories[group.key]}</h2>
+			<h2 class="section-label">{group.label}</h2>
 			<ul class="card">
 				{#each group.items as item (item.id)}
 					<li>
@@ -440,6 +479,34 @@
 		margin: 0;
 		font-size: var(--font-size-title);
 		font-weight: 700;
+	}
+	.chips {
+		display: flex;
+		gap: var(--space-2);
+		/* Scroll sideways inside the gutter; the padding keeps focus outlines visible. */
+		margin: 0 calc(-1 * var(--gutter));
+		padding: 2px var(--gutter) var(--space-1);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.title-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.shops-link {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--touch-target);
+		height: var(--touch-target);
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-pill);
+		color: var(--color-ink);
+	}
+	.shops-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 	.from-plan {
 		display: inline-flex;
