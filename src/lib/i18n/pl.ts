@@ -43,6 +43,36 @@ export const pl = {
 		wrongPassword: 'Nieprawidłowe hasło.',
 		tooManyAttempts: 'Zbyt wiele prób. Spróbuj ponownie za kilka minut.'
 	},
+	shops: {
+		title: 'Sklepy',
+		openLabel: 'Sklepy i działy',
+		empty: 'Nie ma jeszcze żadnych sklepów. Dodaj sklep, a potem jego działy.',
+		newShop: 'Nowy sklep',
+		name: 'Nazwa',
+		add: 'Dodaj',
+		sectionCount: (n: number) => {
+			if (n === 1) return '1 dział';
+			const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+			return `${n} ${few ? 'działy' : 'działów'}`;
+		},
+		nameTaken: 'Taka nazwa już istnieje',
+		rename: 'Zmień nazwę',
+		renameShop: (name: string) => `Zmień nazwę: ${name}`,
+		deleteShop: (name: string) => `Usuń sklep: ${name}`,
+		deleteShopTitle: 'Usunąć sklep?',
+		deleteShopNote: 'Usuniesz też jego działy, a składniki stracą przypisanie do tego sklepu.',
+		sections: 'Działy',
+		noSections: 'Ten sklep nie ma jeszcze działów.',
+		newSection: 'Nowy dział',
+		renameSection: (name: string) => `Zmień nazwę działu: ${name}`,
+		deleteSection: (name: string) => `Usuń dział: ${name}`,
+		deleteSectionTitle: 'Usunąć dział?',
+		deleteSectionNote: 'Składniki z tego działu stracą przypisanie do niego.',
+		delete: 'Usuń',
+		dragHandle: 'Przeciągnij, aby zmienić kolejność działów',
+		reorderFailed: 'Nie udało się zmienić kolejności. Spróbuj ponownie.',
+		actionFailed: 'Nie udało się zapisać zmiany. Odśwież stronę i spróbuj ponownie.'
+	},
 	ingredients: {
 		title: 'Składniki',
 		newTitle: 'Nowy składnik',

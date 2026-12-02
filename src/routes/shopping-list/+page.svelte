@@ -3,6 +3,7 @@
 	import CalendarIcon from '$lib/components/icons/CalendarIcon.svelte';
 	import CheckIcon from '$lib/components/icons/CheckIcon.svelte';
 	import PlusIcon from '$lib/components/icons/PlusIcon.svelte';
+	import StoreIcon from '$lib/components/icons/StoreIcon.svelte';
 	import { units } from '$lib/config/units';
 	import AmountPill from '$lib/components/AmountPill.svelte';
 	import { pl } from '$lib/i18n/pl';
@@ -243,10 +244,15 @@
 <header class="header">
 	<div class="title-row">
 		<h1>{pl.shopping.title}</h1>
-		<a class="from-plan" href="/shopping-list/from-plan">
-			<CalendarIcon size={18} />
-			{pl.shopping.fromPlan}
-		</a>
+		<div class="title-actions">
+			<a class="from-plan" href="/shopping-list/from-plan">
+				<CalendarIcon size={18} />
+				{pl.shopping.fromPlan}
+			</a>
+			<a class="shops-link" href="/shops" aria-label={pl.shops.openLabel}>
+				<StoreIcon size={20} />
+			</a>
+		</div>
 	</div>
 	<form class="quick-add" onsubmit={addItem} novalidate>
 		<div class="name">
@@ -440,6 +446,25 @@
 		margin: 0;
 		font-size: var(--font-size-title);
 		font-weight: 700;
+	}
+	.title-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.shops-link {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--touch-target);
+		height: var(--touch-target);
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-pill);
+		color: var(--color-ink);
+	}
+	.shops-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 	.from-plan {
 		display: inline-flex;
