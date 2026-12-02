@@ -9,7 +9,7 @@ import type {
 } from '$lib/schemas/ingredient';
 import { db } from '$lib/server/db';
 import { toNum } from '$lib/server/db/decimal';
-import { ingredients } from '$lib/server/db/schema';
+import { ingredientShopSections, ingredients, shopSections } from '$lib/server/db/schema';
 import { encodeCursor, type Cursor } from '$lib/server/pagination';
 
 type Row = typeof ingredients.$inferSelect;
@@ -99,17 +99,58 @@ export async function existingIngredientIds(ids: number[]): Promise<Set<number>>
 	return new Set(rows.map((r) => r.id));
 }
 
-export async function createIngredient(data: IngredientCreate): Promise<number> {
-	const [result] = await db
-		.insert(ingredients)
-		.values({ ...nutritionValues(data), unit: data.unit })
-		.$returningId();
-	return result.id;
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Replaces the ingredient's sections; a section deleted in the meantime is skipped. */
+async function setSections(tx: Tx, ingredientId: number, sectionIds: number[]): Promise<void> {
+	await tx
+		.delete(ingredientShopSections)
+		.where(eq(ingredientShopSections.ingredientId, ingredientId));
+	if (sectionIds.length === 0) return;
+	const sections = await tx
+		.select({ id: shopSections.id, shopId: shopSections.shopId })
+		.from(shopSections)
+		.where(inArray(shopSections.id, sectionIds));
+	if (sections.length === 0) return;
+	await tx
+		.insert(ingredientShopSections)
+		.values(sections.map((s) => ({ ingredientId, shopId: s.shopId, sectionId: s.id })));
+}
+
+/** Shop id → section id of the ingredient's sections, as the form's `sections` values. */
+export async function getIngredientSections(ingredientId: number): Promise<Record<string, string>> {
+	const rows = await db
+		.select()
+		.from(ingredientShopSections)
+		.where(eq(ingredientShopSections.ingredientId, ingredientId));
+	return Object.fromEntries(rows.map((r) => [String(r.shopId), String(r.sectionId)]));
+}
+
+/** `sectionIds` must hold at most one section per shop (see `readSectionChoices`). */
+export async function createIngredient(
+	data: IngredientCreate,
+	sectionIds: number[] = []
+): Promise<number> {
+	return db.transaction(async (tx) => {
+		const [result] = await tx
+			.insert(ingredients)
+			.values({ ...nutritionValues(data), unit: data.unit })
+			.$returningId();
+		await setSections(tx, result.id, sectionIds);
+		return result.id;
+	});
 }
 
 /** Updates everything except the unit, which is immutable after creation. */
-export async function updateIngredient(id: number, data: IngredientUpdate): Promise<void> {
-	await db.update(ingredients).set(nutritionValues(data)).where(eq(ingredients.id, id));
+export async function updateIngredient(
+	id: number,
+	data: IngredientUpdate,
+	sectionIds: number[] = []
+): Promise<void> {
+	await db.transaction(async (tx) => {
+		await tx.update(ingredients).set(nutritionValues(data)).where(eq(ingredients.id, id));
+		await setSections(tx, id, sectionIds);
+	});
 }
 
 /** Ingredients are never deleted; hiding removes them from the list, search and pickers. */

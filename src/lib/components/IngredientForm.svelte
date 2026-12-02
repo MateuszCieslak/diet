@@ -9,6 +9,7 @@
 	import { units, type Unit } from '$lib/config/units';
 	import { pl } from '$lib/i18n/pl';
 	import type { IngredientFormValues } from '$lib/schemas/ingredient';
+	import type { Shop } from '$lib/shops';
 
 	type Props = {
 		title: string;
@@ -17,9 +18,11 @@
 		/** Set on edit: the unit is immutable, so it is shown read-only and not submitted. */
 		lockedUnit?: Unit;
 		action?: string;
+		/** Every shop gets a select for the ingredient's section in it. */
+		shops?: Shop[];
 	};
 
-	let { title, values, errors = {}, lockedUnit, action }: Props = $props();
+	let { title, values, errors = {}, lockedUnit, action, shops = [] }: Props = $props();
 
 	// Editable copies of the fields; they reset when the page passes new values (after a failed submit).
 	let name = $derived(values.name);
@@ -105,6 +108,23 @@
 			/>
 		</div>
 	</fieldset>
+
+	{#if shops.length > 0}
+		<fieldset class="stack">
+			<legend class="section-label">{pl.ingredients.sections}</legend>
+			{#each shops as shop (shop.id)}
+				<Select
+					name="section-{shop.id}"
+					label={shop.name}
+					options={[
+						{ value: '', label: pl.ingredients.noSection },
+						...shop.sections.map((s) => ({ value: String(s.id), label: s.name }))
+					]}
+					value={values.sections[shop.id] ?? ''}
+				/>
+			{/each}
+		</fieldset>
+	{/if}
 </form>
 
 <style>

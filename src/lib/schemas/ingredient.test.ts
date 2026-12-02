@@ -3,8 +3,10 @@ import {
 	ingredientCreateSchema,
 	ingredientFormValues,
 	ingredientUpdateSchema,
-	readIngredientForm
+	readIngredientForm,
+	readSectionChoices
 } from './ingredient';
+import type { Shop } from '$lib/shops';
 
 test('update schema ignores unit', () => {
 	const out = v.parse(ingredientUpdateSchema, {
@@ -63,6 +65,31 @@ test('readIngredientForm returns empty strings for missing fields', () => {
 		kcal: '',
 		protein: '',
 		fat: '',
-		carbs: ''
+		carbs: '',
+		sections: {}
 	});
+});
+
+test('readIngredientForm reads one section field per shop', () => {
+	const form = new FormData();
+	form.set('section-3', '12');
+	form.set('section-4', '');
+	form.set('sectionx', '9');
+	expect(readIngredientForm(form).sections).toEqual({ '3': '12', '4': '' });
+});
+
+const shops: Shop[] = [
+	{ id: 3, name: 'Selgros', sections: [{ id: 12, name: 'Nabiał' }] },
+	{ id: 4, name: 'Lidl', sections: [{ id: 20, name: 'Lodówki' }] }
+];
+
+test('readSectionChoices returns the chosen section ids and skips shops without one', () => {
+	expect(readSectionChoices({ '3': '12', '4': '' }, shops)).toEqual([12]);
+	expect(readSectionChoices({}, shops)).toEqual([]);
+});
+
+test('readSectionChoices rejects a section of another shop, an unknown shop or a non-number', () => {
+	expect(readSectionChoices({ '4': '12' }, shops)).toBeNull();
+	expect(readSectionChoices({ '9': '12' }, shops)).toBeNull();
+	expect(readSectionChoices({ '3': 'abc' }, shops)).toBeNull();
 });
