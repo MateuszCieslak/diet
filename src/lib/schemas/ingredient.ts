@@ -103,8 +103,9 @@ export function readIngredientForm(form: FormData): IngredientFormValues {
 }
 
 /**
- * The section ids chosen in the form, one at most per shop; `null` when a field names an unknown
- * shop or a section that is not in that shop (only a tampered form does that).
+ * The section ids chosen in the form, one at most per shop. A shop or section deleted while the
+ * form was open counts as no choice; `null` when a field holds a non-number or a section of another
+ * shop (only a tampered form does that).
  */
 export function readSectionChoices(
 	sections: Record<string, string>,
@@ -113,10 +114,12 @@ export function readSectionChoices(
 	const ids: number[] = [];
 	for (const [shopId, sectionId] of Object.entries(sections)) {
 		if (sectionId === '') continue;
-		const shop = shops.find((s) => String(s.id) === shopId);
-		const section = shop?.sections.find((s) => String(s.id) === sectionId);
-		if (!section) return null;
-		ids.push(section.id);
+		if (!/^\d+$/.test(sectionId)) return null;
+		const id = Number(sectionId);
+		const owner = shops.find((s) => s.sections.some((section) => section.id === id));
+		if (!owner) continue;
+		if (String(owner.id) !== shopId) return null;
+		ids.push(id);
 	}
 	return ids;
 }

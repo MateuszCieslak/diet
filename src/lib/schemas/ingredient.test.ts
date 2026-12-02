@@ -88,8 +88,12 @@ test('readSectionChoices returns the chosen section ids and skips shops without 
 	expect(readSectionChoices({}, shops)).toEqual([]);
 });
 
-test('readSectionChoices rejects a section of another shop, an unknown shop or a non-number', () => {
+test('readSectionChoices rejects a section of another shop or a non-number', () => {
 	expect(readSectionChoices({ '4': '12' }, shops)).toBeNull();
-	expect(readSectionChoices({ '9': '12' }, shops)).toBeNull();
 	expect(readSectionChoices({ '3': 'abc' }, shops)).toBeNull();
+});
+
+test('readSectionChoices skips a shop or section deleted while the form was open', () => {
+	expect(readSectionChoices({ '9': '55', '4': '20' }, shops)).toEqual([20]);
+	expect(readSectionChoices({ '3': '77' }, shops)).toEqual([]);
 });
